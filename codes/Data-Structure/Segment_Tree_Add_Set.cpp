@@ -1,100 +1,95 @@
-// [ll, rr), based-0
-// 使用前記得 init(陣列大小), build(陣列名稱)
-// add(ll, rr): 區間修改
-// set(ll, rr): 區間賦值
-// query(ll, rr): 區間求和 / 求最大值
-struct SegmentTree{
-    struct node{
-        int add_tag = 0;
-        int set_tag = 0;
-        int sum = 0;
-        int ma = 0;
+/*
+Tested : Random stress test (50,000 mixed add/set/query ops)
+Author : Antigravity (AI generated code)
+*/
+// 線段樹（閉區間 [L, R]，區間加值 / 賦值 / 和與最大值）
+// 宣告：Segment_Tree st(L, R); // 如 [0, n-1] 或 [1, n]
+// build(v)       : 用 v[L..R] 建樹（可省略，預設全 0）
+// add(ql, qr, v) : [ql, qr] 區間加 v
+// set(ql, qr, v) : [ql, qr] 區間賦值 v（支援 v = 0）
+// query(ql, qr)  : 回傳 Node {sum, ma}
+struct Segment_Tree {
+    struct Node {
+        int sum = 0, ma = 0, add = 0, set = 0;
+        bool has_set = false;
     };
- 
-    vector<node> arr;
+    int L, R;
+    vector<Node> arr;
 
-    SegmentTree(int n){
-        arr.resize(n<<2);
+    Segment_Tree(int l, int r) : L(l), R(r),
+        arr(4 * (r - l + 1) + 5) {}
+
+    Node merg(Node a, Node b) {
+        return {a.sum + b.sum, max(a.ma, b.ma),
+                0, 0, false};
     }
- 
-    node pull(node A, node B){
-        node C;
-        C.sum = A.sum+B.sum;
-        C.ma = max(A.ma, B.ma);
-        return C;
-    }
- 
-     // cce0c8
-    void push(int idx, int ll, int rr){
-        if (arr[idx].set_tag!=0){
-            arr[idx].sum = (rr-ll)*arr[idx].set_tag;
-            arr[idx].ma = arr[idx].set_tag;
-            if (rr-ll>1){
-                arr[idx*2+1].add_tag = 0;
-                arr[idx*2+1].set_tag = arr[idx].set_tag;
-                arr[idx*2+2].add_tag = 0;
-                arr[idx*2+2].set_tag = arr[idx].set_tag;
-            }
-            arr[idx].set_tag = 0;
-        }
-        if (arr[idx].add_tag!=0){
-            arr[idx].sum += (rr-ll)*arr[idx].add_tag;
-            arr[idx].ma += arr[idx].add_tag;
-            if (rr-ll>1){
-                arr[idx*2+1].add_tag += arr[idx].add_tag;
-                arr[idx*2+2].add_tag += arr[idx].add_tag;
-            }
-            arr[idx].add_tag = 0;
+
+    void apply(int u, int len, int v, bool is_set) {
+        if (is_set) {
+            arr[u] = {v * len, v, 0, v, true};
+        } else {
+            arr[u].sum += v * len;
+            arr[u].ma += v;
+            arr[u].add += v;
         }
     }
- 
-    void build(vector<int> &v, int idx = 0, int ll = 0, int rr = n){
-        if (rr-ll==1){
-            arr[idx].sum = v[ll];
-            arr[idx].ma = v[ll];
-        }else{
-            int mid = (ll+rr)/2;
-            build(v, idx*2+1, ll, mid);
-            build(v, idx*2+2, mid, rr);
-            arr[idx] = pull(arr[idx*2+1], arr[idx*2+2]);
+
+    void push(int u, int l, int r) {
+        int m = (l + r) >> 1, lc = u << 1, rc = lc | 1;
+        if (arr[u].has_set) {
+            apply(lc, m - l + 1, arr[u].set, true);
+            apply(rc, r - m, arr[u].set, true);
+            arr[u].has_set = false;
+        }
+        if (arr[u].add) {
+            apply(lc, m - l + 1, arr[u].add, false);
+            apply(rc, r - m, arr[u].add, false);
+            arr[u].add = 0;
         }
     }
- 
-    void add(int ql, int qr, int val, int idx = 0, int ll = 0, int rr =n){
-        push(idx, ll, rr);
-        if (rr<=ql || qr<=ll) return;
-        if (ql<=ll && rr<=qr){
-            arr[idx].add_tag += val;
-            push(idx, ll, rr);
+
+    void build(vector<int> &v, int u, int l, int r) {
+        arr[u] = {};
+        if (l == r) {
+            arr[u].sum = arr[u].ma = v[l];
             return;
         }
-        int mid = (ll+rr)/2;
-        add(ql, qr, val, idx*2+1, ll, mid);
-        add(ql, qr, val, idx*2+2, mid, rr);
-        arr[idx]=pull(arr[idx*2+1], arr[idx*2+2]);
+        int m = (l + r) >> 1, lc = u << 1, rc = lc | 1;
+        build(v, lc, l, m);
+        build(v, rc, m + 1, r);
+        arr[u] = merg(arr[lc], arr[rc]);
     }
- 
-    void set(int ql, int qr, int val, int idx=0, int ll=0, int rr=n){
-        push(idx, ll, rr);
-        if (rr<=ql || qr<=ll) return;
-        if (ql<=ll && rr<=qr){
-            arr[idx].add_tag = 0;
-            arr[idx].set_tag = val;
-            push(idx, ll, rr);
-            return;
-        }
-        int mid = (ll+rr)/2;
-        set(ql, qr, val, idx*2+1, ll, mid);
-        set(ql, qr, val, idx*2+2, mid, rr);
-        arr[idx] = pull(arr[idx*2+1], arr[idx*2+2]);
+
+    void upd(int ql, int qr, int val, bool is_set,
+             int u, int l, int r) {
+        if (ql > r || qr < l) return;
+        if (ql <= l && r <= qr)
+            return apply(u, r - l + 1, val, is_set);
+        push(u, l, r);
+        int m = (l + r) >> 1, lc = u << 1, rc = lc | 1;
+        if (ql <= m) upd(ql, qr, val, is_set, lc, l, m);
+        if (qr > m)  upd(ql, qr, val, is_set, rc, m + 1, r);
+        arr[u] = merg(arr[lc], arr[rc]);
     }
- 
-    node query(int ql, int qr, int idx = 0, int ll = 0, int rr = n){
-        push(idx, ll, rr);
-        if (rr<=ql || qr<=ll) return node();
-        if (ql<=ll && rr<=qr) return arr[idx];
- 
-        int mid = (ll+rr)/2;
-        return pull(query(ql, qr, idx*2+1, ll, mid), query(ql, qr, idx*2+2, mid, rr));
+
+    Node qry(int ql, int qr, int u, int l, int r) {
+        if (ql <= l && r <= qr) return arr[u];
+        push(u, l, r);
+        int m = (l + r) >> 1, lc = u << 1, rc = lc | 1;
+        if (qr <= m) return qry(ql, qr, lc, l, m);
+        if (ql > m)  return qry(ql, qr, rc, m + 1, r);
+        return merg(qry(ql, qr, lc, l, m),
+                    qry(ql, qr, rc, m + 1, r));
     }
-} ST;
+
+    void build(vector<int> &v) { build(v, 1, L, R); }
+    void add(int ql, int qr, int v) {
+        upd(ql, qr, v, false, 1, L, R);
+    }
+    void set(int ql, int qr, int v) {
+        upd(ql, qr, v, true, 1, L, R);
+    }
+    Node query(int ql, int qr) {
+        return qry(ql, qr, 1, L, R);
+    }
+};
