@@ -12,7 +12,7 @@ using ordered_set = tree<T, null_type, less<T>,
 template<class T>
 using ordered_multiset = tree<T, null_type, less_equal<T>,
     rb_tree_tag, tree_order_statistics_node_update>;
-// ordered_multiset (less_equal hack):
+// ordered_multiset(lower 和 upper_bound 功能相反!!!):
 // lower_bound(v): first element > v
 // upper_bound(v): first element >= v
 // Do not use find(v) or erase(v).
